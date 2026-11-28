@@ -190,9 +190,32 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
     return map
   }, [verdicts])
 
+  // 清单 ∪ 台账补回。
+  //
+  // 判定「符合规则」会把上游状态改成 RUN，下一次刷新时该站点就落在非 RUN
+  // 清单之外了；删除更是直接把站点从上游抹掉。只按当前清单出行的话，
+  // 这些刚判定过的站点会在「已判定」里凭空消失，倒查结果无从复核。
+  // 台账是 append-only 的事实记录，它记过的站点就必须还能被看到。
+  const allRows = useMemo(() => {
+    const known = new Set(sites.map((site) => site.id))
+    const orphans = []
+    for (const record of latestVerdict.values()) {
+      if (known.has(record.siteId)) continue
+      orphans.push({
+        id: record.siteId,
+        name: record.name,
+        url: record.url,
+        status: record.status,
+        failedReason: '',
+        fromLedger: true
+      })
+    }
+    return [...sites, ...orphans]
+  }, [sites, latestVerdict])
+
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
-    return sites.filter((site) => {
+    return allRows.filter((site) => {
       const judged = latestVerdict.has(site.id)
       // 判定过的站点不再进入待判定队列，避免重复核对
       if (scope === 'pending' && judged) return false
@@ -205,7 +228,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
         String(site.id).includes(keyword)
       )
     })
-  }, [sites, latestVerdict, scope, search, statusFilter])
+  }, [allRows, latestVerdict, scope, search, statusFilter])
 
   const visible = useMemo(
     () => filtered.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage),
@@ -299,13 +322,13 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
 
   const statusOptions = useMemo(() => {
     const counts = new Map()
-    for (const site of sites) counts.set(site.status, (counts.get(site.status) || 0) + 1)
+    for (const site of allRows) counts.set(site.status, (counts.get(site.status) || 0) + 1)
     return [...counts.entries()].sort((a, b) => b[1] - a[1])
-  }, [sites])
+  }, [allRows])
 
   const judgedCount = useMemo(
-    () => sites.filter((site) => latestVerdict.has(site.id)).length,
-    [sites, latestVerdict]
+    () => allRows.filter((site) => latestVerdict.has(site.id)).length,
+    [allRows, latestVerdict]
   )
 
   // 工作台按「当前筛选结果」顺序逐条核对；判定完的站点自动离开队列，指针不动即自动指向下一条
@@ -420,7 +443,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
           <Box className="mt-3 flex flex-wrap gap-2">
             <Chip size="small" label={'清单站点 ' + sites.length} />
             <Chip size="small" color="success" label={'已判定 ' + judgedCount} />
-            <Chip size="small" label={'剩余待判定 ' + (sites.length - judgedCount)} />
+            <Chip size="small" label={'剩余待判定 ' + (allRows.length - judgedCount)} />
             <Chip size="small" label={'当前筛选 ' + filtered.length} />
           </Box>
 
@@ -433,12 +456,12 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
                       进度
                     </Typography>
                     <Typography variant="caption" color="text.secondary">
-                      {judgedCount} / {sites.length}
+                      {judgedCount} / {allRows.length}
                     </Typography>
                   </Box>
                   <LinearProgress
                     variant="determinate"
-                    value={sites.length ? Math.round((judgedCount / sites.length) * 100) : 0}
+                    value={allRows.length ? Math.round((judgedCount / allRows.length) * 100) : 0}
                     className="rounded"
                   />
                   <Typography variant="caption" color="text.secondary" className="mt-1 block">
@@ -525,7 +548,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
                   </>
                 ) : (
                   <Typography color="text.secondary" className="py-6 text-center">
-                    {scope === 'pending' && sites.length > 0
+                    {scope === 'pending' && allRows.length > 0
                       ? '待判定队列已清空，切到「已判定」可复核。'
                       : '没有符合条件的站点。'}
                   </Typography>
@@ -551,13 +574,13 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
                 )}
               </Box>
             </Box>
-          ) : loading && sites.length === 0 ? (
+          ) : loading && allRows.length === 0 ? (
             <Box className="flex justify-center py-10">
               <CircularProgress />
             </Box>
           ) : filtered.length === 0 ? (
             <Typography color="text.secondary" className="py-10 text-center">
-              {scope === 'pending' && sites.length > 0 ? config.emptyAll : '没有符合条件的站点。'}
+              {scope === 'pending' && allRows.length > 0 ? config.emptyAll : '没有符合条件的站点。'}
             </Typography>
           ) : (
             <Box className="mt-4 overflow-x-auto">
