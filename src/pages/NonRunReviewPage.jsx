@@ -60,6 +60,21 @@ const SCOPE_OPTIONS = [
   { value: 'all', label: '全部' }
 ]
 
+// 按站点当前状态推断一个最可能的默认原因，减少操作者的重复劳动。
+// 只是省一次点击：下拉仍然可选，最终以操作者选的为准。
+const STATUS_DEFAULT_REASON = {
+  LOST: '无法找到「开往」外链',
+  TIMEOUT: '网站不可访问',
+  ERROR: '网站不可访问'
+}
+
+function defaultReason(status) {
+  // 4xx/5xx 这类数字状态码同样是「站点连不上」，归到网站不可访问
+  if (STATUS_DEFAULT_REASON[status]) return STATUS_DEFAULT_REASON[status]
+  if (/^[45]\d\d$/.test(String(status || ''))) return '网站不可访问'
+  return null
+}
+
 function statusLabel(status) {
   const label = STATUS_LABEL.get(status)
   return label && label !== status ? status + '（' + label + '）' : status || '—'
@@ -73,14 +88,20 @@ function statusUnchanged(site, verdict) {
   return Boolean(next) && next === site?.status
 }
 
+// 删除与异常共用同一套原因（同一类问题、严重程度不同）；KEEP 不带原因
+function needsReason(verdict) {
+  return verdict === VERDICT_DELETE || verdict === VERDICT_ABNORMAL
+}
+
 function verdictLabel(record) {
   if (!record) return '—'
   const base = VERDICT_LABEL[record.verdict] || record.verdict
-  return record.verdict === VERDICT_DELETE && record.reason ? base + '：' + record.reason : base
+  // 删除与异常共用原因清单，两者都要在列表上显示原因
+  return needsReason(record.verdict) && record.reason ? base + '：' + record.reason : base
 }
 
 function toCsv(rows, prefix) {
-  const header = ['站点ID', '站点名称', '网址', '状态', '判定', '删除原因', '补充说明', '操作人', '判定时间']
+  const header = ['站点ID', '站点名称', '网址', '状态', '判定', '原因', '补充说明', '操作人', '判定时间']
   const cell = (value) => {
     let text = String(value ?? '')
     // 防 CSV 公式注入：Excel 会把 = + - @ 开头的单元格当公式执行
@@ -258,23 +279,20 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
     const existing = latestVerdict.get(site.id)
     setTarget(site)
     setVerdict(presetVerdict || existing?.verdict || VERDICT_KEEP)
+    // 改判沿用上次的原因；首次判定按站点状态给个默认值（LOST→缺外链，TIMEOUT/ERROR→不可访问）
+    const fallback = defaultReason(site.status) || NON_RUN_REMOVAL_REASONS[0]
     setReason(
-      existing?.reason && NON_RUN_REMOVAL_REASONS.includes(existing.reason)
-        ? existing.reason
-        : NON_RUN_REMOVAL_REASONS[0]
+      existing?.reason && NON_RUN_REMOVAL_REASONS.includes(existing.reason) ? existing.reason : fallback
     )
     setDetail(existing?.detail || '')
-    setConfirmName('')
   }
 
   const submit = async () => {
     if (!target || saving) return
     const trimmedDetail = detail.trim()
-    if (verdict === VERDICT_DELETE) {
-      if (reason === OTHER_REASON && !trimmedDetail) {
-        showToast('选择「其他」时必须填写具体原因', 'warning')
-        return
-      }
+    if (needsReason(verdict) && reason === OTHER_REASON && !trimmedDetail) {
+      showToast('选择「其他」时必须填写具体原因', 'warning')
+      return
     }
 
     setSaving(true)
@@ -286,7 +304,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
         url: target.url || '',
         status: target.status || null,
         verdict,
-        reason: verdict === VERDICT_DELETE ? reason : null,
+        reason: needsReason(verdict) ? reason : null,
         detail: trimmedDetail || null
       })
       if (record) setVerdicts((list) => [record, ...list])
@@ -739,12 +757,14 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
               <MenuItem value={VERDICT_DELETE}>{VERDICT_LABEL[VERDICT_DELETE]}</MenuItem>
             </Select>
           </FormControl>
-          {verdict === VERDICT_DELETE ? (
+          {needsReason(verdict) ? (
             <FormControl fullWidth size="small" className="mt-4">
-              <InputLabel id="non-run-reason-label">删除原因</InputLabel>
+              <InputLabel id="non-run-reason-label">
+                {verdict === VERDICT_DELETE ? '删除原因' : '异常原因'}
+              </InputLabel>
               <Select
                 labelId="non-run-reason-label"
-                label="删除原因"
+                label={verdict === VERDICT_DELETE ? '删除原因' : '异常原因'}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               >
@@ -761,7 +781,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
             size="small"
             className="mt-4"
             label={
-              verdict === VERDICT_DELETE && reason === OTHER_REASON
+              needsReason(verdict) && reason === OTHER_REASON
                 ? '具体原因（必填）'
                 : verdict === VERDICT_ABNORMAL
                   ? '异常说明（选填）'
@@ -771,9 +791,9 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
             onChange={(event) => setDetail(event.target.value)}
             multiline
             minRows={2}
-            required={verdict === VERDICT_DELETE && reason === OTHER_REASON}
+            required={needsReason(verdict) && reason === OTHER_REASON}
             helperText={
-              verdict === VERDICT_DELETE && reason === OTHER_REASON
+              needsReason(verdict) && reason === OTHER_REASON
                 ? '选择「其他」时必须说明具体原因，公示时一并展示。'
                 : '可留空。'
             }
