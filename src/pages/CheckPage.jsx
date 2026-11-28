@@ -18,7 +18,6 @@ import ShuffleRoundedIcon from '@mui/icons-material/ShuffleRounded'
 import { useCallback, useState } from 'react'
 import {
   fetchRandomGoSite,
-  getTravellingsLoginUrl,
   QUICK_TAG_OPTIONS,
   SITE_STATUS_OPTIONS,
   normalizeTags,
@@ -221,7 +220,7 @@ function CheckPage() {
                 onChange={(event) => setTagInput(event.target.value)}
                 disabled={saving}
                 helperText="多个 Tag 使用英文逗号分隔；空白与重复项会自动清理。"
-                placeholder="go,blog,tech"
+                placeholder="go,blog,tech,normal,site,life,hybrid"
                 onKeyDown={(event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') saveInspection()
                 }}
@@ -234,23 +233,6 @@ function CheckPage() {
                   快捷键：Ctrl/⌘ + Enter
                 </Typography>
               </Box>
-              <Alert severity="warning" className="mt-4">
-                修改接口使用 Travellings API 的 <code>_tlogin</code> 管理员 Cookie，而不是本工具的 Bearer Token。{' '}
-                {import.meta.env.DEV ? (
-                  <>
-                    本地开发地址无法接收属于 <code>.travellings.cn</code> 的 HttpOnly Cookie，因此本地只能验证随机巡查；请在
-                    Travellings 正式子域部署后测试修改状态与 Tag。
-                  </>
-                ) : (
-                  <>
-                    若提示缺少 Token 或无权限，请先{' '}
-                    <Link href={getTravellingsLoginUrl()} target="_blank" rel="noopener noreferrer">
-                      登录 Travellings API
-                    </Link>
-                    ，并确认账号在该 API 中的角色为管理员。
-                  </>
-                )}
-              </Alert>
             </Box>
           </CardContent>
         </Card>

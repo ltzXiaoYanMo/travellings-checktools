@@ -9,6 +9,9 @@ const api = axios.create({
 })
 
 api.interceptors.request.use((config) => {
+  if (import.meta.env.PROD && new URL(config.url, new URL(config.baseURL, window.location.href)).protocol !== 'https:') {
+    throw new Error('生产 API 请求必须使用 HTTPS')
+  }
   const token = localStorage.getItem('token')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
