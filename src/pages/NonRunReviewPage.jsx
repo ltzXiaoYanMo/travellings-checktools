@@ -391,20 +391,23 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
           <Button
             variant="contained"
             onClick={() => {
-              if (verdicts.length === 0) {
+              const finals = [...latestVerdict.values()]
+              if (finals.length === 0) {
                 showToast('还没有任何判定记录，暂无可导出的台账', 'warning')
                 return
               }
-              downloadCsv(verdicts, config.csvName)
+              // 只导出每个站点的最终结论。改判的中间过程留在数据库与系统日志里，
+              // 不进公示文件——否则同一站点会在公示里出现多行，被读成多个决定。
+              downloadCsv(finals, config.csvName)
             }}
           >
-            导出台账 CSV（{verdicts.length}）
+            导出台账 CSV（{latestVerdict.size}）
           </Button>
         </Box>
       </Box>
 
       <Alert severity="warning" className="mt-5">
-        判定会<strong>立即同步上游</strong>：符合规则 → 状态改回 RUN；异常待定 → 状态改为 WAIT；删除 → <strong>直接删除上游站点且无法恢复</strong>。每次判定（含改判）都会追加到台账并可导出 CSV 公示。
+        判定会<strong>立即同步上游</strong>：符合规则 → 状态改回 RUN；异常待定 → 状态改为 WAIT；删除 → <strong>直接删除上游站点且无法恢复</strong>。改判历史留在系统日志里；导出的 CSV <strong>每个站点只保留最终结论</strong>。
       </Alert>
 
       <Card className="mt-4 rounded-2xl">
