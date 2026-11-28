@@ -20,7 +20,11 @@ import { useAuth } from '../auth/AuthContext'
 import { githubAvatar } from '../utils/avatar'
 import { formatTime } from '../utils/time'
 
-// 用户由 GitHub 首次登录时自动创建；后端没有增删改接口，角色需直接改库 checktoolusers.role。
+// 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
+console.info(
+  '[UsersPage] 成员首次使用 GitHub 登录后会自动出现在这里，默认是巡查组。' +
+    '调整为维护组需在数据库中把该用户的 role 改为 1，并让其重新登录。'
+)
 function UsersPage() {
   const { user } = useAuth()
   const [users, setUsers] = useState([])
@@ -48,10 +52,6 @@ function UsersPage() {
       <Typography variant="h4" className="font-semibold text-slate-900">
         用户列表
       </Typography>
-      <Alert severity="info" className="mt-4">
-        成员首次使用 GitHub 登录后会自动出现在这里，默认是巡查组。调整为维护组需在数据库中把该用户的 role 改为 1，并让其重新登录。
-      </Alert>
-
       <Card className="mt-4 rounded-2xl">
         <CardContent>
           {loading ? (

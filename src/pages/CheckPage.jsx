@@ -26,6 +26,15 @@ import {
   updateSiteInspection
 } from '../api/travellings'
 
+// 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
+console.info(
+  '[CheckPage] 随机接口固定请求 tag=go，并在前端再次校验 go 是完整标签，避免匹配到包含相同字符的其他 Tag。'
+)
+console.info(
+  '[CheckPage] 修改由工具后端使用开往 API 服务账号提交；无需加入 GitHub org，也无需登录开往 API 管理员账号。' +
+    '操作权限仍以工具账号为准，审计记录保留实际操作者；若服务凭证未配置或已失效，请联系维护者。'
+)
+
 function CheckPage() {
   const [currentSite, setCurrentSite] = useState(null)
   const [tagInput, setTagInput] = useState('')
@@ -131,10 +140,6 @@ function CheckPage() {
           {currentSite ? '换一个并打开' : '随机巡查并打开'}
         </Button>
       </Box>
-
-      <Alert severity="info" className="mt-5">
-        随机接口固定请求 <code>tag=go</code>，并在前端再次校验 go 是完整标签，避免匹配到包含相同字符的其他 Tag。
-      </Alert>
 
       {!currentSite ? (
         <Card className="mt-5 rounded-2xl">
