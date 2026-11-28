@@ -141,6 +141,9 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
   const config = PAGE_CONFIG[kind] || PAGE_CONFIG.nonrun
   const [sites, setSites] = useState([])
   const [verdicts, setVerdicts] = useState([])
+  // 另一个专题的台账：判定会实时改上游状态（KEEP→RUN、ABNORMAL→WAIT），
+  // 本站点因此可能在两个清单之间漂移。它属于哪个专题，以「在哪个专题被判过」为准。
+  const [otherVerdicts, setOtherVerdicts] = useState([])
   const [loading, setLoading] = useState(false)
   const [mode, setMode] = useState('list')
   const [workbenchIndex, setWorkbenchIndex] = useState(0)
@@ -164,12 +167,15 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
   const load = useCallback(async () => {
     setLoading(true)
     try {
-      const [siteList, verdictList] = await Promise.all([
+      const otherTopic = config.topic === TOPIC_RUN ? TOPIC_NONRUN : TOPIC_RUN
+      const [siteList, verdictList, otherList] = await Promise.all([
         fetchReviewSites(config.fetchOptions),
-        fetchVerdicts(config.topic)
+        fetchVerdicts(config.topic),
+        fetchVerdicts(otherTopic)
       ])
       setSites(siteList)
       setVerdicts(verdictList)
+      setOtherVerdicts(otherList)
     } catch (error) {
       showToast(errorMessage(error, '获取非 RUN 站点列表失败'), 'error')
     } finally {
@@ -190,14 +196,27 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
     return map
   }, [verdicts])
 
-  // 清单 ∪ 台账补回。
+  // 清单 ∪ 台账补回，并排除归属另一专题的站点。
   //
-  // 判定「符合规则」会把上游状态改成 RUN，下一次刷新时该站点就落在非 RUN
-  // 清单之外了；删除更是直接把站点从上游抹掉。只按当前清单出行的话，
-  // 这些刚判定过的站点会在「已判定」里凭空消失，倒查结果无从复核。
-  // 台账是 append-only 的事实记录，它记过的站点就必须还能被看到。
+  // 两个专题的清单都是从上游实时拉的，而判定会实时改上游状态：
+  // KEEP → RUN、ABNORMAL → WAIT。于是判过的站点会跨清单漂移——
+  //   · 非 RUN 站判「符合规则」变 RUN → 从非 RUN 清单消失（要在「已判定」可见）
+  //   · RUN 站判「异常待定」变 WAIT → 冒进非 RUN 清单，被当成新站点再核对一遍
+  // 后一种就是「从 RUN 到非 RUN 的站点在非 RUN 巡查中再次出现」。
+  //
+  // 归属判定：站点在哪个专题的台账里有记录，它就属于哪个专题。
+  // 另一专题判过、本专题没判过的站点一律不进本清单——它在那边已经处理完了。
+  // 这样两个专题互补且不重叠，也不需要历史快照数据。
+  const otherJudged = useMemo(() => new Set(otherVerdicts.map((record) => record.siteId)), [otherVerdicts])
+  const mineJudgedIds = useMemo(() => new Set(verdicts.map((record) => record.siteId)), [verdicts])
+  const foreignCount = useMemo(
+    () => sites.filter((site) => otherJudged.has(site.id) && !mineJudgedIds.has(site.id)).length,
+    [sites, otherJudged, mineJudgedIds]
+  )
+
   const allRows = useMemo(() => {
-    const known = new Set(sites.map((site) => site.id))
+    const scoped = sites.filter((site) => !(otherJudged.has(site.id) && !mineJudgedIds.has(site.id)))
+    const known = new Set(scoped.map((site) => site.id))
     const orphans = []
     for (const record of latestVerdict.values()) {
       if (known.has(record.siteId)) continue
@@ -210,8 +229,8 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
         fromLedger: true
       })
     }
-    return [...sites, ...orphans]
-  }, [sites, latestVerdict])
+    return [...scoped, ...orphans]
+  }, [sites, latestVerdict, mineJudgedIds, otherJudged])
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
@@ -445,6 +464,13 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
             <Chip size="small" color="success" label={'已判定 ' + judgedCount} />
             <Chip size="small" label={'剩余待判定 ' + (allRows.length - judgedCount)} />
             <Chip size="small" label={'当前筛选 ' + filtered.length} />
+            {foreignCount > 0 ? (
+              <Chip
+                size="small"
+                variant="outlined"
+                label={'已在另一专题判定 ' + foreignCount + ' 条（不重复核对）'}
+              />
+            ) : null}
           </Box>
 
           {mode === 'workbench' ? (
