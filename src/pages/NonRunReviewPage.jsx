@@ -264,11 +264,12 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
     }
   }
 
-  // 工作台里「符合规则 / 标记异常」直接提交；「删除」必须走弹窗补原因与二次确认
+  // 工作台里「符合规则」直接提交；「标记异常」要写补充信息、「删除」要补原因，
+  // 都必须走弹窗，不能一键提交完事
   const judgeQuick = async (site, nextVerdict) => {
     if (!site || saving) return
-    if (nextVerdict === VERDICT_DELETE) {
-      openDialog(site, VERDICT_DELETE)
+    if (nextVerdict === VERDICT_DELETE || nextVerdict === VERDICT_ABNORMAL) {
+      openDialog(site, nextVerdict)
       return
     }
     setSaving(true)
