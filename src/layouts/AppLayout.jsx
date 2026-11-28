@@ -39,10 +39,11 @@ function AppLayout() {
   const navItems = useMemo(() => {
     const items = [
       { label: '仪表盘', path: '/', icon: <DashboardRoundedIcon /> },
-      { label: '巡查任务', path: '/check', icon: <FactCheckRoundedIcon /> },
-      { label: '操作日志', path: '/records', icon: <ReceiptLongRoundedIcon /> }
+      { label: '巡查任务', path: '/check', icon: <FactCheckRoundedIcon /> }
     ]
     if (isAdmin) {
+      // 操作日志含操作人与 IP，仅维护组可见；与后端 SecurityConfig GET /log → ROLE_1 对齐
+      items.push({ label: '操作日志', path: '/records', icon: <ReceiptLongRoundedIcon /> })
       items.push({ label: '异常管理', path: '/manage', icon: <ReportProblemRoundedIcon /> })
       items.push({ label: '用户列表', path: '/users', icon: <PeopleRoundedIcon /> })
     }

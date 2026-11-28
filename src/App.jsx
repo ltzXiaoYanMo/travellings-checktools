@@ -27,7 +27,14 @@ function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="check" element={<CheckPage />} />
-        <Route path="records" element={<RecordsPage />} />
+        <Route
+          path="records"
+          element={
+            <RequireAdmin>
+              <RecordsPage />
+            </RequireAdmin>
+          }
+        />
         <Route
           path="manage"
           element={
