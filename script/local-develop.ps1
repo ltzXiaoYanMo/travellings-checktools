@@ -12,6 +12,7 @@ $ErrorActionPreference = 'Stop'
 $FrontendDir = Split-Path -Parent $PSScriptRoot
 $BackendDir = [System.IO.Path]::GetFullPath($BackendDir)
 $BackendRunner = Join-Path $BackendDir 'scripts\run-local-h2.ps1'
+$H2Database = Join-Path $BackendDir 'src\test\resources\h2\local.mv.db'
 $BackendProcess = $null
 $FrontendProcess = $null
 
@@ -61,6 +62,7 @@ if ($Check) {
     Write-Host "  frontend: $FrontendDir"
     Write-Host "  backend:  $BackendDir"
     Write-Host "  backend URL: http://localhost:$BackendPort"
+    Write-Host "  H2 database: $H2Database (persistent)"
     Write-Host "  frontend URL: http://localhost:$FrontendPort"
     exit 0
 }
@@ -76,7 +78,8 @@ $SavedEnvironment = @{
 }
 
 try {
-    Write-Host "[1/3] Starting backend with H2 on http://localhost:$BackendPort" -ForegroundColor Cyan
+    Write-Host "[1/3] Starting backend with persistent H2 on http://localhost:$BackendPort" -ForegroundColor Cyan
+    Write-Host "      Database: $H2Database" -ForegroundColor DarkGray
     $env:FRONTEND_URL = $FrontendUrl
     $env:CORS_ORIGINS = "$FrontendUrl,http://127.0.0.1:$FrontendPort"
     $env:GITHUB_REDIRECT_URI = "http://localhost:$BackendPort/auth/github/callback"
@@ -119,6 +122,7 @@ try {
     Write-Host 'Local development is running:' -ForegroundColor Green
     Write-Host "  frontend: $FrontendUrl"
     Write-Host "  backend:  http://localhost:$BackendPort"
+    Write-Host "  H2 database: $H2Database (persistent)"
     Write-Host 'Press Ctrl+C to stop both.'
 
     $FrontendProcess.WaitForExit()

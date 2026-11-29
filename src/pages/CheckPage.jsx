@@ -18,7 +18,6 @@ import ShuffleRoundedIcon from '@mui/icons-material/ShuffleRounded'
 import { useCallback, useState } from 'react'
 import {
   fetchRandomGoSite,
-  getTravellingsLoginUrl,
   TAG_OPTIONS,
   tagLabel,
   SITE_STATUS_OPTIONS,
@@ -28,6 +27,15 @@ import {
   updateSiteInspection
 } from '../api/travellings'
 import { markSitesChecked } from '../api/checked'
+
+// 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
+console.info(
+  '[CheckPage] 随机接口固定请求 tag=go，并在前端再次校验 go 是完整标签，避免匹配到包含相同字符的其他 Tag。'
+)
+console.info(
+  '[CheckPage] 修改由工具后端使用开往 API 服务账号提交；无需加入 GitHub org，也无需登录开往 API 管理员账号。' +
+    '操作权限仍以工具账号为准，审计记录保留实际操作者；若服务凭证未配置或已失效，请联系维护者。'
+)
 
 function CheckPage() {
   const [currentSite, setCurrentSite] = useState(null)
@@ -142,10 +150,6 @@ function CheckPage() {
         </Button>
       </Box>
 
-      <Alert severity="info" className="mt-5">
-        随机接口固定请求 <code>tag=go</code>，并在前端再次校验 go 是完整标签，避免匹配到包含相同字符的其他 Tag。
-      </Alert>
-
       {!currentSite ? (
         <Card className="mt-5 rounded-2xl">
           <CardContent className="py-10 text-center">
@@ -242,7 +246,7 @@ function CheckPage() {
                         .join('、')
                     : '（空）')
                 }
-                placeholder="go,blog,tech"
+                placeholder="go,blog,tech,normal,site,life,hybrid"
                 onKeyDown={(event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') saveInspection()
                 }}
@@ -255,23 +259,6 @@ function CheckPage() {
                   快捷键：Ctrl/⌘ + Enter
                 </Typography>
               </Box>
-              <Alert severity="warning" className="mt-4">
-                修改接口使用 Travellings API 的 <code>_tlogin</code> 管理员 Cookie，而不是本工具的 Bearer Token。{' '}
-                {import.meta.env.DEV ? (
-                  <>
-                    本地开发地址无法接收属于 <code>.travellings.cn</code> 的 HttpOnly Cookie，因此本地只能验证随机巡查；请在
-                    Travellings 正式子域部署后测试修改状态与 Tag。
-                  </>
-                ) : (
-                  <>
-                    若提示缺少 Token 或无权限，请先{' '}
-                    <Link href={getTravellingsLoginUrl()} target="_blank" rel="noopener noreferrer">
-                      登录 Travellings API
-                    </Link>
-                    ，并确认账号在该 API 中的角色为管理员。
-                  </>
-                )}
-              </Alert>
             </Box>
           </CardContent>
         </Card>

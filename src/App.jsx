@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { RequireAdmin, RequireAuth } from './components/RouteGuards'
+import { RequireAdmin, RequireApproved, RequireAuth } from './components/RouteGuards'
 import AppLayout from './layouts/AppLayout'
 import CheckPage from './pages/CheckPage'
 import DashboardPage from './pages/DashboardPage'
@@ -21,7 +21,9 @@ function App() {
         path="/"
         element={
           <RequireAuth>
-            <AppLayout />
+            <RequireApproved>
+              <AppLayout />
+            </RequireApproved>
           </RequireAuth>
         }
       >

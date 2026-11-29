@@ -1,8 +1,8 @@
 import axios from 'axios'
+import api, { call } from './client'
 
 const DEFAULT_BASE_URL = import.meta.env.DEV ? '/travellings-api' : 'https://api.travellings.cn'
 const BASE_URL = (import.meta.env.API_TRAVELLINGS_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '')
-const AUTH_BASE_URL = import.meta.env.API_TRAVELLINGS_AUTH_BASE_URL || 'https://api.travellings.cn'
 const GO_TAG = 'go'
 const MAX_RANDOM_ATTEMPTS = 5
 
@@ -44,7 +44,7 @@ export function tagLabel(tag) {
 const travellingsApi = axios.create({
   baseURL: BASE_URL,
   timeout: 10000,
-  withCredentials: true
+  withCredentials: false
 })
 
 export class TravellingsApiError extends Error {
@@ -118,8 +118,8 @@ export async function updateSiteInspection(id, { tag, status }) {
     throw new TravellingsApiError('请选择有效的站点状态')
   }
 
-  const body = unwrap(await travellingsApi.post('/action/edit', { id, tag: normalizedTag, status }))
-  return body.data?.updatedWeb || { id, tag: normalizedTag, status }
+  const body = await call(api.post(`/travellings/sites/${encodeURIComponent(id)}/inspection`, { tag: normalizedTag, status }, { timeout: 20000 }))
+  return body.data
 }
 
 
@@ -130,8 +130,9 @@ export function travellingsErrorMessage(error, fallback = '请求失败') {
   return fallback
 }
 
-export function getTravellingsLoginUrl() {
-  const loginUrl = new URL('/login/github', AUTH_BASE_URL)
-  loginUrl.searchParams.set('redirect_url', window.location.href)
-  return loginUrl.href
-}
+travellingsApi.interceptors.request.use((config) => {
+  if (import.meta.env.PROD && new URL(config.url, new URL(config.baseURL, window.location.href)).protocol !== 'https:') {
+    throw new Error('生产 API 请求必须使用 HTTPS')
+  }
+  return config
+})

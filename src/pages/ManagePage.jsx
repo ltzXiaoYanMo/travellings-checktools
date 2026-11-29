@@ -41,6 +41,9 @@ function SiteLink({ url }) {
   )
 }
 
+// 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
+console.info('[ManagePage] 误报记录只用于告知巡查机器维护者；删除记录不会改动站点本身的状态。')
+
 function ManagePage() {
   const [tab, setTab] = useState('abnormal')
   const [rows, setRows] = useState({})
@@ -202,12 +205,6 @@ function ManagePage() {
           )}
         </CardContent>
       </Card>
-
-      {tab === 'checkError' ? (
-        <Alert severity="info" className="mt-3">
-          误报记录只用于告知巡查机器维护者；删除记录不会改动站点本身的状态。
-        </Alert>
-      ) : null}
 
       <Dialog open={Boolean(confirm)} onClose={() => setConfirm(null)} maxWidth="xs" fullWidth>
         <DialogTitle>{confirm?.title}</DialogTitle>

@@ -37,6 +37,7 @@ fi
 [[ -d "$BACKEND_DIR" ]] || { echo "ERROR: backend directory not found: $BACKEND_DIR" >&2; exit 1; }
 BACKEND_DIR="$(cd -- "$BACKEND_DIR" && pwd -P)"
 BACKEND_RUNNER="$BACKEND_DIR/scripts/run-local-h2.ps1"
+H2_DATABASE="$BACKEND_DIR/src/test/resources/h2/local.mv.db"
 [[ -f "$BACKEND_RUNNER" ]] || { echo "ERROR: backend runner not found: $BACKEND_RUNNER" >&2; exit 1; }
 [[ -f "$BACKEND_DIR/gradlew.bat" ]] || { echo "ERROR: Gradle wrapper not found in: $BACKEND_DIR" >&2; exit 1; }
 [[ -f "$FRONTEND_DIR/package.json" ]] || { echo "ERROR: frontend package.json not found: $FRONTEND_DIR" >&2; exit 1; }
@@ -50,7 +51,7 @@ else BACKEND_RUNNER_NATIVE="$BACKEND_RUNNER"
 fi
 
 if [[ "$CHECK_ONLY" == true ]]; then
-  printf 'Prerequisites OK\n  frontend: %s\n  backend:  %s\n  backend URL: http://localhost:%s\n  frontend URL: http://localhost:%s\n' "$FRONTEND_DIR" "$BACKEND_DIR" "$BACKEND_PORT" "$FRONTEND_PORT"
+  printf 'Prerequisites OK\n  frontend: %s\n  backend:  %s\n  backend URL: http://localhost:%s\n  H2 database: %s (persistent)\n  frontend URL: http://localhost:%s\n' "$FRONTEND_DIR" "$BACKEND_DIR" "$BACKEND_PORT" "$H2_DATABASE" "$FRONTEND_PORT"
   exit 0
 fi
 
@@ -64,7 +65,8 @@ stop_tree() {
 cleanup() { trap - EXIT INT TERM; echo; echo 'Stopping local services...'; stop_tree "$FRONTEND_PID"; stop_tree "$BACKEND_PID"; }
 trap cleanup EXIT INT TERM
 
-echo "[1/3] Starting backend with H2 on http://localhost:$BACKEND_PORT"
+echo "[1/3] Starting backend with persistent H2 on http://localhost:$BACKEND_PORT"
+echo "      Database: $H2_DATABASE"
 FRONTEND_URL="http://localhost:$FRONTEND_PORT" \
 CORS_ORIGINS="http://localhost:$FRONTEND_PORT,http://127.0.0.1:$FRONTEND_PORT" \
 GITHUB_REDIRECT_URI="http://localhost:$BACKEND_PORT/auth/github/callback" \
@@ -85,5 +87,5 @@ echo "[3/3] Starting frontend on http://localhost:$FRONTEND_PORT"
   DEV_API_TARGET="$BACKEND_URL" DEV_TRAVELLINGS_API_TARGET="${DEV_TRAVELLINGS_API_TARGET:-https://api.travellings.cn}" npm run dev -- --host localhost --port "$FRONTEND_PORT"
 ) &
 FRONTEND_PID=$!
-printf '\nLocal development is running:\n  frontend: http://localhost:%s\n  backend:  http://localhost:%s\nPress Ctrl+C to stop both.\n' "$FRONTEND_PORT" "$BACKEND_PORT"
+printf '\nLocal development is running:\n  frontend: http://localhost:%s\n  backend:  http://localhost:%s\n  H2 database: %s (persistent)\nPress Ctrl+C to stop both.\n' "$FRONTEND_PORT" "$BACKEND_PORT" "$H2_DATABASE"
 wait "$FRONTEND_PID"
