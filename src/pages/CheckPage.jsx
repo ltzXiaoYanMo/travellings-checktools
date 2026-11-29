@@ -19,7 +19,8 @@ import { useCallback, useState } from 'react'
 import {
   fetchRandomGoSite,
   getTravellingsLoginUrl,
-  QUICK_TAG_OPTIONS,
+  TAG_OPTIONS,
+  tagLabel,
   SITE_STATUS_OPTIONS,
   normalizeTags,
   safeSiteUrl,
@@ -197,20 +198,24 @@ function CheckPage() {
                 ))}
               </Box>
 
-              <Typography variant="subtitle2" className="mb-2">Tag 快捷选择</Typography>
+              <Typography variant="subtitle2" className="mb-1">Tag 快捷选择</Typography>
+              <Typography variant="caption" color="text.secondary" className="mb-3 block">
+                go = 使用默认跳转页（go.html）；其余为网站分类。鼠标悬停可看原始值。
+              </Typography>
               <Box className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Tag 快捷选择">
-                {QUICK_TAG_OPTIONS.map((tag) => {
-                  const selected = normalizeTags(tagInput).split(',').includes(tag)
+                {TAG_OPTIONS.map((option) => {
+                  const selected = normalizeTags(tagInput).split(',').includes(option.value)
                   return (
-                    <Chip
-                      key={tag}
-                      label={tag}
-                      color={selected ? 'secondary' : 'default'}
-                      variant={selected ? 'filled' : 'outlined'}
-                      onClick={() => toggleQuickTag(tag)}
-                      disabled={saving}
-                      clickable
-                    />
+                    <Tooltip key={option.value} title={option.value}>
+                      <Chip
+                        label={option.label}
+                        color={selected ? 'secondary' : 'default'}
+                        variant={selected ? 'filled' : 'outlined'}
+                        onClick={() => toggleQuickTag(option.value)}
+                        disabled={saving}
+                        clickable
+                      />
+                    </Tooltip>
                   )
                 })}
               </Box>
@@ -220,7 +225,15 @@ function CheckPage() {
                 value={tagInput}
                 onChange={(event) => setTagInput(event.target.value)}
                 disabled={saving}
-                helperText="多个 Tag 使用英文逗号分隔；空白与重复项会自动清理。"
+                helperText={
+                  '多个 Tag 用英文逗号分隔，空白与重复项会自动清理。当前：' +
+                  (normalizeTags(tagInput)
+                    ? normalizeTags(tagInput)
+                        .split(',')
+                        .map((tag) => tagLabel(tag) + '（' + tag + '）')
+                        .join('、')
+                    : '（空）')
+                }
                 placeholder="go,blog,tech"
                 onKeyDown={(event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') saveInspection()
