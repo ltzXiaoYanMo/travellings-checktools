@@ -18,6 +18,7 @@ import ShuffleRoundedIcon from '@mui/icons-material/ShuffleRounded'
 import { useCallback, useState } from 'react'
 import {
   fetchRandomGoSite,
+  markSitesChecked,
   QUICK_TAG_OPTIONS,
   SITE_STATUS_OPTIONS,
   normalizeTags,
@@ -60,6 +61,7 @@ function CheckPage() {
     setLoading(true)
     try {
       const site = await fetchRandomGoSite()
+      await markSitesChecked([site.id])
       setCurrentSite(site)
       setTagInput(normalizeTags(site.tag))
       setStatusInput(site.status || 'RUN')

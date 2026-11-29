@@ -71,6 +71,13 @@ export async function fetchReviewSites({ statuses = ['RUN'], include = false } =
   })
 }
 
+export async function markSitesChecked(siteIds, source = '随机巡查') {
+  const ids = [...new Set(siteIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))]
+  if (ids.length === 0) return 0
+  const body = await call(api.post('/sites/checked', { siteIds: ids, source }))
+  return body.data?.updated ?? 0
+}
+
 export async function fetchRandomGoSite() {
   for (let attempt = 0; attempt < MAX_RANDOM_ATTEMPTS; attempt += 1) {
     const body = unwrap(await travellingsApi.get('/random', { params: { tag: GO_TAG } }))
