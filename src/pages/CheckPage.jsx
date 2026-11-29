@@ -27,6 +27,7 @@ import {
   travellingsErrorMessage,
   updateSiteInspection
 } from '../api/travellings'
+import { markSitesChecked } from '../api/checked'
 
 function CheckPage() {
   const [currentSite, setCurrentSite] = useState(null)
@@ -97,7 +98,10 @@ function CheckPage() {
       })
       setTagInput(updatedTag)
       setStatusInput(updatedSite.status || statusInput)
-      showToast('状态与 Tag 修改成功')
+      // 记进度：这个站已经人工看过。失败不影响上面的保存结果，
+      // 只是「待巡查」统计会少记一条，所以不打断流程。
+      const marked = await markSitesChecked([requestedId], '随机巡查')
+      showToast(marked > 0 ? '状态与 Tag 修改成功，已计入本轮巡查' : '状态与 Tag 修改成功')
     } catch (error) {
       showToast(travellingsErrorMessage(error, '状态与 Tag 修改失败'), 'error')
     } finally {
