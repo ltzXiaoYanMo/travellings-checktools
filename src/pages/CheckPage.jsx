@@ -90,6 +90,8 @@ function CheckPage() {
     setSaving(true)
     try {
       const requestedId = currentSite.id
+      // 必须在保存前取原状态：保存成功后 currentSite 会被更新成新状态，再比就永远相等了
+      const originalStatus = currentSite.status
       const updatedSite = await updateSiteInspection(requestedId, { tag: normalizedTag, status: statusInput })
       const updatedTag = normalizeTags(updatedSite.tag ?? normalizedTag)
       setCurrentSite((site) => {
@@ -100,7 +102,9 @@ function CheckPage() {
       setStatusInput(updatedSite.status || statusInput)
       // 记进度：这个站已经人工看过。失败不影响上面的保存结果，
       // 只是「待巡查」统计会少记一条，所以不打断流程。
-      const marked = await markSitesChecked([requestedId], '随机巡查')
+      // 状态与原状态相符只是复核确认：记进度，但不让机器人免检（后端据 statusChanged 处理）
+      const statusChanged = (updatedSite.status || statusInput) !== originalStatus
+      const marked = await markSitesChecked([requestedId], '随机巡查', statusChanged)
       showToast(marked > 0 ? '状态与 Tag 修改成功，已计入本轮巡查' : '状态与 Tag 修改成功')
     } catch (error) {
       showToast(travellingsErrorMessage(error, '状态与 Tag 修改失败'), 'error')
