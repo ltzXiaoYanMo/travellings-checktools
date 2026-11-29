@@ -19,6 +19,7 @@ import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
 import PeopleRoundedIcon from '@mui/icons-material/PeopleRounded'
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
 import ReportProblemRoundedIcon from '@mui/icons-material/ReportProblemRounded'
+import RuleRoundedIcon from '@mui/icons-material/RuleRounded'
 import { useMemo, useState } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
@@ -39,11 +40,13 @@ function AppLayout() {
   const navItems = useMemo(() => {
     const items = [
       { label: '仪表盘', path: '/', icon: <DashboardRoundedIcon /> },
-      { label: '巡查任务', path: '/check', icon: <FactCheckRoundedIcon /> }
+      { label: '巡查任务', path: '/check', icon: <FactCheckRoundedIcon /> },
+      { label: '操作日志', path: '/records', icon: <ReceiptLongRoundedIcon /> }
     ]
     if (isAdmin) {
-      // 操作日志含操作人与 IP，仅维护组可见；与后端 SecurityConfig GET /log → ROLE_1 对齐
-      items.push({ label: '操作日志', path: '/records', icon: <ReceiptLongRoundedIcon /> })
+      // 规则修订专题入口，同样仅维护组可见；专题结束后整行删除
+      items.push({ label: '非 RUN 倒查', path: '/non-run-review', icon: <RuleRoundedIcon /> })
+      items.push({ label: 'RUN 倒查', path: '/run-review', icon: <RuleRoundedIcon /> })
       items.push({ label: '异常管理', path: '/manage', icon: <ReportProblemRoundedIcon /> })
       items.push({ label: '用户列表', path: '/users', icon: <PeopleRoundedIcon /> })
     }
