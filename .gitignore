@@ -17,3 +17,4 @@ dist/
 # IDE 与本地工具目录
 .idea/
 .codegraph/
+script/
