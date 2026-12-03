@@ -32,6 +32,7 @@ function UsersPage() {
   const [loading, setLoading] = useState(false)
   const [selectedName, setSelectedName] = useState('')
   const [application, setApplication] = useState(null)
+  const [detailEmpty, setDetailEmpty] = useState(false)
   const [detailLoading, setDetailLoading] = useState(false)
   const [detailError, setDetailError] = useState('')
   const [approving, setApproving] = useState('')
@@ -45,14 +46,15 @@ function UsersPage() {
   }, [])
   useEffect(() => { fetchUsers() }, [fetchUsers])
 
-  const closeDetails = () => { if (!approving) { setSelectedName(''); setApplication(null); setDetailError('') } }
+  const closeDetails = () => { if (!approving) { setSelectedName(''); setApplication(null); setDetailEmpty(false); setDetailError('') } }
   const loadApplication = useCallback(async (name) => {
-    setSelectedName(name); setApplication(null); setDetailError(''); setDetailLoading(true)
+    setSelectedName(name); setApplication(null); setDetailEmpty(false); setDetailError(''); setDetailLoading(true)
     try {
       const body = await call(api.get(`/users/${encodeURIComponent(name)}/application`))
       const details = body?.data ?? (body?.msg && typeof body.msg === 'object' ? body.msg : null)
-      if (!details) throw new Error('该用户尚未提交问卷')
-      setApplication(details)
+      // 无问卷是正常业务状态（data:null），不是错误：给普通提示而非红色报错+重试。
+      if (details) setApplication(details)
+      else setDetailEmpty(true)
     } catch (error) { setDetailError(errorMessage(error, error?.message || '获取申请详情失败')) }
     finally { setDetailLoading(false) }
   }, [])
@@ -90,6 +92,7 @@ function UsersPage() {
       <DialogContent dividers>
         {detailLoading ? <Box className="flex justify-center py-10"><CircularProgress aria-label="正在加载问卷详情" /></Box>
           : detailError ? <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => loadApplication(selectedName)}>重试</Button>}>{detailError}</Alert>
+          : detailEmpty ? <Alert severity="info">无问卷：该用户尚未提交巡查组申请。</Alert>
           : application ? <Box className="flex flex-col gap-3">{detailRows(application).map(([label, value], index) => <Box key={label}>
               {index ? <Divider className="mb-3" /> : null}
               <Typography variant="caption" color="text.secondary">{label}</Typography>
