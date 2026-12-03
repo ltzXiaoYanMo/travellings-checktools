@@ -18,14 +18,15 @@ import ShuffleRoundedIcon from '@mui/icons-material/ShuffleRounded'
 import { useCallback, useState } from 'react'
 import {
   fetchRandomGoSite,
-  markSitesChecked,
-  QUICK_TAG_OPTIONS,
+  TAG_OPTIONS,
+  tagLabel,
   SITE_STATUS_OPTIONS,
   normalizeTags,
   safeSiteUrl,
   travellingsErrorMessage,
   updateSiteInspection
 } from '../api/travellings'
+import { markSitesChecked } from '../api/checked'
 
 // 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
 console.info(
@@ -61,7 +62,6 @@ function CheckPage() {
     setLoading(true)
     try {
       const site = await fetchRandomGoSite()
-      await markSitesChecked([site.id])
       setCurrentSite(site)
       setTagInput(normalizeTags(site.tag))
       setStatusInput(site.status || 'RUN')
@@ -98,6 +98,8 @@ function CheckPage() {
     setSaving(true)
     try {
       const requestedId = currentSite.id
+      // 必须在保存前取原状态：保存成功后 currentSite 会被更新成新状态，再比就永远相等了
+      const originalStatus = currentSite.status
       const updatedSite = await updateSiteInspection(requestedId, { tag: normalizedTag, status: statusInput })
       const updatedTag = normalizeTags(updatedSite.tag ?? normalizedTag)
       setCurrentSite((site) => {
@@ -106,7 +108,12 @@ function CheckPage() {
       })
       setTagInput(updatedTag)
       setStatusInput(updatedSite.status || statusInput)
-      showToast('状态与 Tag 修改成功')
+      // 记进度：这个站已经人工看过。失败不影响上面的保存结果，
+      // 只是「待巡查」统计会少记一条，所以不打断流程。
+      // 状态与原状态相符只是复核确认：记进度，但不让机器人免检（后端据 statusChanged 处理）
+      const statusChanged = (updatedSite.status || statusInput) !== originalStatus
+      const marked = await markSitesChecked([requestedId], '随机巡查', statusChanged)
+      showToast(marked > 0 ? '状态与 Tag 修改成功，已计入本轮巡查' : '状态与 Tag 修改成功')
     } catch (error) {
       showToast(travellingsErrorMessage(error, '状态与 Tag 修改失败'), 'error')
     } finally {
@@ -203,20 +210,24 @@ function CheckPage() {
                 ))}
               </Box>
 
-              <Typography variant="subtitle2" className="mb-2">Tag 快捷选择</Typography>
+              <Typography variant="subtitle2" className="mb-1">Tag 快捷选择</Typography>
+              <Typography variant="caption" color="text.secondary" className="mb-3 block">
+                go = 使用默认跳转页（go.html）；其余为网站分类。鼠标悬停可看原始值。
+              </Typography>
               <Box className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Tag 快捷选择">
-                {QUICK_TAG_OPTIONS.map((tag) => {
-                  const selected = normalizeTags(tagInput).split(',').includes(tag)
+                {TAG_OPTIONS.map((option) => {
+                  const selected = normalizeTags(tagInput).split(',').includes(option.value)
                   return (
-                    <Chip
-                      key={tag}
-                      label={tag}
-                      color={selected ? 'secondary' : 'default'}
-                      variant={selected ? 'filled' : 'outlined'}
-                      onClick={() => toggleQuickTag(tag)}
-                      disabled={saving}
-                      clickable
-                    />
+                    <Tooltip key={option.value} title={option.value}>
+                      <Chip
+                        label={option.label}
+                        color={selected ? 'secondary' : 'default'}
+                        variant={selected ? 'filled' : 'outlined'}
+                        onClick={() => toggleQuickTag(option.value)}
+                        disabled={saving}
+                        clickable
+                      />
+                    </Tooltip>
                   )
                 })}
               </Box>
@@ -226,7 +237,15 @@ function CheckPage() {
                 value={tagInput}
                 onChange={(event) => setTagInput(event.target.value)}
                 disabled={saving}
-                helperText="多个 Tag 使用英文逗号分隔；空白与重复项会自动清理。"
+                helperText={
+                  '多个 Tag 用英文逗号分隔，空白与重复项会自动清理。当前：' +
+                  (normalizeTags(tagInput)
+                    ? normalizeTags(tagInput)
+                        .split(',')
+                        .map((tag) => tagLabel(tag) + '（' + tag + '）')
+                        .join('、')
+                    : '（空）')
+                }
                 placeholder="go,blog,tech,normal,site,life,hybrid"
                 onKeyDown={(event) => {
                   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') saveInspection()

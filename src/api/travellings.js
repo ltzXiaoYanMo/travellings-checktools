@@ -18,7 +18,28 @@ export const SITE_STATUS_OPTIONS = [
   }))
 ]
 
-export const QUICK_TAG_OPTIONS = ['go', 'blog', 'tech']
+// 站点 Tag 的取值与中文释义。
+// 前六项对齐主站 go-robots.html:388 的 tagMap（博客/技术/生活/综合/杂项/网站分享），
+// go 与 coder 是「用了哪个跳转页」的标记（见 docs/join.md:86 与 blog/202309.md:44-48）。
+// 线上实测还出现过 forum，一并列出。
+export const TAG_OPTIONS = [
+  { value: 'go', label: '默认跳转页' },
+  { value: 'blog', label: '博客' },
+  { value: 'tech', label: '技术类博客' },
+  { value: 'life', label: '生活类博客' },
+  { value: 'hybrid', label: '综合类博客' },
+  { value: 'normal', label: '杂项网站' },
+  { value: 'site', label: '网站分享类博客' },
+  { value: 'forum', label: '论坛' },
+  { value: 'coder', label: '1024 跳转页' }
+]
+
+const TAG_LABEL = new Map(TAG_OPTIONS.map((option) => [option.value, option.label]))
+
+// 未知 Tag 原样显示，不吞掉——后端 tag 是自由文本，可能先出现新值
+export function tagLabel(tag) {
+  return TAG_LABEL.get(tag) || tag
+}
 
 const travellingsApi = axios.create({
   baseURL: BASE_URL,
@@ -69,13 +90,6 @@ export async function fetchReviewSites({ statuses = ['RUN'], include = false } =
     const matched = wanted.has(site?.status)
     return include ? matched : !matched
   })
-}
-
-export async function markSitesChecked(siteIds, source = '随机巡查') {
-  const ids = [...new Set(siteIds.map(Number).filter((id) => Number.isInteger(id) && id > 0))]
-  if (ids.length === 0) return 0
-  const body = await call(api.post('/sites/checked', { siteIds: ids, source }))
-  return body.data?.updated ?? 0
 }
 
 export async function fetchRandomGoSite() {
