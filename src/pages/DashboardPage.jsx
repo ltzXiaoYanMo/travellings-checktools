@@ -20,10 +20,10 @@ function DashboardPage() {
     async function fetchStats() {
       setLoading(true)
       setError('')
-      // 后端没有聚合统计接口，用现有列表接口拼；任何一项失败只影响该卡片。
+      // 各统计独立请求；任何一项失败只影响对应卡片。
       const tasks = {
         count: call(api.get('/count')).then((body) => body.data?.count ?? 0),
-        unchecked: call(api.get('/sites')).then((body) => listOf(body).length)
+        unchecked: call(api.get('/sites/count')).then((body) => body.data?.count ?? 0)
       }
       if (isAdmin) {
         tasks.abnormal = call(api.get('/AbnormalSites')).then((body) => listOf(body).length)
