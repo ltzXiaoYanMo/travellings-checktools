@@ -41,6 +41,25 @@ function SiteLink({ url }) {
   )
 }
 
+// 站点在开往仓库里对应的「申请加入」Issue 编号，由后端随站点一起返回。
+// 没有登记过就没有链接——不猜、不拼一个可能 404 的地址。
+const ISSUE_BASE_URL = 'https://github.com/travellings-link/travellings/issues'
+
+function IssueLink({ issue }) {
+  if (!issue) return '—'
+  return (
+    <Button
+      size="small"
+      variant="outlined"
+      href={`${ISSUE_BASE_URL}/${issue}`}
+      target="_blank"
+      rel="noreferrer"
+    >
+      #{issue}
+    </Button>
+  )
+}
+
 // 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
 console.info('[ManagePage] 误报记录只用于告知巡查机器维护者；删除记录不会改动站点本身的状态。')
 
@@ -163,6 +182,7 @@ function ManagePage() {
                     <TableCell>链接</TableCell>
                     <TableCell>{tab === 'checkError' ? '误报原因' : '状态'}</TableCell>
                     {tab === 'unchecked' ? <TableCell>失败原因</TableCell> : null}
+                    {tab === 'checkError' ? null : <TableCell>Issue</TableCell>}
                     {tab !== 'unchecked' ? <TableCell align="right">操作</TableCell> : null}
                   </TableRow>
                 </TableHead>
@@ -178,6 +198,11 @@ function ManagePage() {
                         {tab === 'checkError' ? item.errorReason || '—' : <Chip size="small" label={item.status || '未知'} />}
                       </TableCell>
                       {tab === 'unchecked' ? <TableCell>{item.failedReason || '—'}</TableCell> : null}
+                      {tab === 'checkError' ? null : (
+                        <TableCell>
+                          <IssueLink issue={item.issue} />
+                        </TableCell>
+                      )}
                       {tab === 'abnormal' ? (
                         <TableCell align="right">
                           <Button size="small" disabled={busyKey === `abnormal-${item.id}`} onClick={() => setConfirm(clearAbnormal(item))}>
