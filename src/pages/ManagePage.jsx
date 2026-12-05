@@ -25,6 +25,7 @@ import {
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
 import { useCallback, useEffect, useState } from 'react'
 import api, { call, errorMessage, listOf } from '../api/client'
+import IssueLink from '../components/IssueLink'
 
 const TABS = [
   { key: 'abnormal', label: '异常站点', endpoint: '/AbnormalSites', empty: '没有待处理的异常站点' },
@@ -38,25 +39,6 @@ function SiteLink({ url }) {
     <Link href={url} target="_blank" rel="noreferrer" className="break-all">
       {url}
     </Link>
-  )
-}
-
-// 站点在开往仓库里对应的「申请加入」Issue 编号，由后端随站点一起返回。
-// 没有登记过就没有链接——不猜、不拼一个可能 404 的地址。
-const ISSUE_BASE_URL = 'https://github.com/travellings-link/travellings/issues'
-
-function IssueLink({ issue }) {
-  if (!issue) return '—'
-  return (
-    <Button
-      size="small"
-      variant="outlined"
-      href={`${ISSUE_BASE_URL}/${issue}`}
-      target="_blank"
-      rel="noreferrer"
-    >
-      #{issue}
-    </Button>
   )
 }
 
