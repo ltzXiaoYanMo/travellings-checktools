@@ -42,6 +42,7 @@ import {
   VERDICT_KEEP,
   VERDICT_LABEL
 } from '../api/nonRunRemovals'
+import IssueLink from '../components/IssueLink'
 import { fetchReviewSites, safeSiteUrl, SITE_STATUS_OPTIONS } from '../api/travellings'
 
 // 专题基准日：页面核对的「成员列表」以这一天为准，公示里也要写清口径。
@@ -527,6 +528,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
                       <Box className="mt-2 flex flex-wrap items-center gap-1">
                         <Chip size="small" label={'ID ' + current.id} />
                         <Chip size="small" label={statusLabel(current.status)} />
+                        <IssueLink issue={current.issue} />
                       </Box>
                       {currentHref ? (
                         <Link
@@ -638,6 +640,7 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
                     <TableCell>站点</TableCell>
                     <TableCell>状态</TableCell>
                     <TableCell>巡查备注</TableCell>
+                    <TableCell sx={{ whiteSpace: 'nowrap' }}>Issue</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>判定</TableCell>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>操作</TableCell>
                   </TableRow>
@@ -675,6 +678,9 @@ function NonRunReviewPage({ kind = 'nonrun' }) {
                           <Typography variant="caption" color="text.secondary">
                             {site.failedReason || '—'}
                           </Typography>
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: 'nowrap' }}>
+                          <IssueLink issue={site.issue} />
                         </TableCell>
                         <TableCell sx={{ whiteSpace: 'nowrap' }}>
                           {record ? (

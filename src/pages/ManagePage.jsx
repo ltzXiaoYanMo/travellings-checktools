@@ -25,6 +25,7 @@ import {
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
 import { useCallback, useEffect, useState } from 'react'
 import api, { call, errorMessage, listOf } from '../api/client'
+import IssueLink from '../components/IssueLink'
 
 const TABS = [
   { key: 'abnormal', label: '异常站点', endpoint: '/AbnormalSites', empty: '没有待处理的异常站点' },
@@ -163,6 +164,7 @@ function ManagePage() {
                     <TableCell>链接</TableCell>
                     <TableCell>{tab === 'checkError' ? '误报原因' : '状态'}</TableCell>
                     {tab === 'unchecked' ? <TableCell>失败原因</TableCell> : null}
+                    {tab === 'checkError' ? null : <TableCell>Issue</TableCell>}
                     {tab !== 'unchecked' ? <TableCell align="right">操作</TableCell> : null}
                   </TableRow>
                 </TableHead>
@@ -178,6 +180,11 @@ function ManagePage() {
                         {tab === 'checkError' ? item.errorReason || '—' : <Chip size="small" label={item.status || '未知'} />}
                       </TableCell>
                       {tab === 'unchecked' ? <TableCell>{item.failedReason || '—'}</TableCell> : null}
+                      {tab === 'checkError' ? null : (
+                        <TableCell>
+                          <IssueLink issue={item.issue} />
+                        </TableCell>
+                      )}
                       {tab === 'abnormal' ? (
                         <TableCell align="right">
                           <Button size="small" disabled={busyKey === `abnormal-${item.id}`} onClick={() => setConfirm(clearAbnormal(item))}>
