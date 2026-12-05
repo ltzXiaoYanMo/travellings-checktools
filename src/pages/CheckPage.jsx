@@ -29,6 +29,7 @@ import {
 import { markSitesChecked } from '../api/checked'
 import { fetchAppealMap, normalizeDomain } from '../api/appeals'
 import AppealBadge from '../components/AppealBadge'
+import IssueLink from '../components/IssueLink'
 
 // 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
 console.info(
@@ -211,6 +212,7 @@ function CheckPage() {
                   ready={appeals.ready}
                 />
                 <Chip label={`ID ${currentSite.id}`} size="small" />
+                <IssueLink issue={currentSite.issue} />
               </Box>
             </Box>
 
