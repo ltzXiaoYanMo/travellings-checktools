@@ -18,7 +18,8 @@ import { OTHER_REASON, REMOVAL_REASONS } from '../api/reasons'
 
 // 公开申诉表单：登录页模块与站点行「发起申诉」弹窗共用。
 // 提交后后端直建 GitHub「反馈」Issue，这里展示票据（编号+链接）；处理进展只在 GitHub 跟进。
-function AppealForm({ initialUrl = '' }) {
+// onSuccess(ticket) 供父组件即时刷新申诉缓存（徽章状态），登录页无缓存可不传。
+function AppealForm({ initialUrl = '', onSuccess }) {
   const reasonLabelId = useId()
   const [url, setUrl] = useState(initialUrl)
   const [reason, setReason] = useState(REMOVAL_REASONS[0])
@@ -43,7 +44,9 @@ function AppealForm({ initialUrl = '' }) {
     }
     setSubmitting(true)
     try {
-      setTicket(await submitAppeal({ url: url.trim(), reason, detail: detail.trim() }))
+      const created = await submitAppeal({ url: url.trim(), reason, detail: detail.trim() })
+      setTicket(created)
+      onSuccess?.(created)
     } catch (e) {
       setError(errorMessage(e, '申诉提交失败，请稍后重试'))
     } finally {

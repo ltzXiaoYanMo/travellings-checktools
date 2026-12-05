@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$BackendDir = 'C:\Users\YanMo\source\repos\checktools\travellings-checktools-backend',
+    [string]$BackendDir = '',
     [ValidateRange(1, 65535)]
     [int]$BackendPort = 8080,
     [ValidateRange(1, 65535)]
@@ -10,6 +10,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $FrontendDir = Split-Path -Parent $PSScriptRoot
+# 后端目录优先级：-BackendDir 参数 > 环境变量 CHECKTOOLS_BACKEND_DIR > 本仓库的同级兄弟目录（可移植默认，不写个人路径）
+if (-not $BackendDir) { $BackendDir = $env:CHECKTOOLS_BACKEND_DIR }
+if (-not $BackendDir) { $BackendDir = Join-Path $PSScriptRoot '..\..\travellings-checktools-backend' }
 $BackendDir = [System.IO.Path]::GetFullPath($BackendDir)
 $BackendRunner = Join-Path $BackendDir 'scripts\run-local-h2.ps1'
 $H2Database = Join-Path $BackendDir 'src\test\resources\h2\local.mv.db'

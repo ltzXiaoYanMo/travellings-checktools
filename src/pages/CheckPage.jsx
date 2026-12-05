@@ -27,7 +27,7 @@ import {
   updateSiteInspection
 } from '../api/travellings'
 import { markSitesChecked } from '../api/checked'
-import { fetchAppealMap, normalizeDomain } from '../api/appeals'
+import { fetchAppealMap, mergeAppealTicket, normalizeDomain } from '../api/appeals'
 import AppealBadge from '../components/AppealBadge'
 import IssueLink from '../components/IssueLink'
 
@@ -210,6 +210,9 @@ function CheckPage() {
                   appeal={appeals.map.get(normalizeDomain(currentSite.url)) || null}
                   site={currentSite}
                   ready={appeals.ready}
+                  onAppealCreated={(ticket) =>
+                    setAppeals((prev) => ({ ready: true, map: mergeAppealTicket(prev.map, ticket, currentSite.url) }))
+                  }
                 />
                 <Chip label={`ID ${currentSite.id}`} size="small" />
                 <IssueLink issue={currentSite.issue} />

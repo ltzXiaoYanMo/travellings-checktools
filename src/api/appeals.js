@@ -42,6 +42,32 @@ export async function fetchAppealMap() {
   return map
 }
 
+// 提交成功后把票据立即写入本地申诉缓存：后端虽已 upsert 缓存，但等下一次拉取
+// 会让徽章停留在「发起申诉」，可能诱导重复建 Issue。这里构造与 AppealDto 同形的 open 记录。
+export function appealFromTicket(ticket, url) {
+  const domain = normalizeDomain(url)
+  return {
+    issueNumber: ticket.issueNumber,
+    state: 'open',
+    htmlUrl: ticket.htmlUrl,
+    domains: domain ? [domain] : [],
+    githubUpdatedAt: new Date().toISOString()
+  }
+}
+
+// 返回合并了新票据的新 Map（不改原 Map）：同域名已有记录时按 preferAppeal 口径取舍，
+// 新票据是 open 且更新时间最新，正常都会胜出（覆盖已关闭的旧申诉）。
+export function mergeAppealTicket(map, ticket, url) {
+  const key = normalizeDomain(url)
+  if (!key || !ticket) return map
+  const appeal = appealFromTicket(ticket, url)
+  const prev = map.get(key)
+  if (prev && !preferAppeal(appeal, prev)) return map
+  const next = new Map(map)
+  next.set(key, appeal)
+  return next
+}
+
 // 列表展示顺序：处理中（open）在前，其余按 GitHub 更新时间倒序
 export function sortAppeals(list) {
   return [...list].sort((a, b) => {

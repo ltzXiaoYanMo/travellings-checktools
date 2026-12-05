@@ -25,7 +25,7 @@ import {
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
 import { useCallback, useEffect, useState } from 'react'
 import api, { call, errorMessage, listOf } from '../api/client'
-import { fetchAppealMap, normalizeDomain } from '../api/appeals'
+import { fetchAppealMap, mergeAppealTicket, normalizeDomain } from '../api/appeals'
 import AppealBadge from '../components/AppealBadge'
 import IssueLink from '../components/IssueLink'
 
@@ -208,7 +208,14 @@ function ManagePage() {
                         </TableCell>
                       )}
                       <TableCell>
-                        <AppealBadge appeal={appealFor(item)} site={item} ready={appeals.ready} />
+                        <AppealBadge
+                          appeal={appealFor(item)}
+                          site={item}
+                          ready={appeals.ready}
+                          onAppealCreated={(ticket) =>
+                            setAppeals((prev) => ({ ready: true, map: mergeAppealTicket(prev.map, ticket, item.url) }))
+                          }
+                        />
                       </TableCell>
                       {tab === 'abnormal' ? (
                         <TableCell align="right">
