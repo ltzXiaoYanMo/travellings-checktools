@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [string]$BackendDir = 'C:\Users\YanMo\IdeaProjects\travellings-checktools-backend',
+    [string]$BackendDir = 'C:\Users\YanMo\source\repos\checktools\travellings-checktools-backend',
     [ValidateRange(1, 65535)]
     [int]$BackendPort = 8080,
     [ValidateRange(1, 65535)]

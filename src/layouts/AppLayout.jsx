@@ -15,6 +15,7 @@ import {
 } from '@mui/material'
 import DashboardRoundedIcon from '@mui/icons-material/DashboardRounded'
 import FactCheckRoundedIcon from '@mui/icons-material/FactCheckRounded'
+import GavelRoundedIcon from '@mui/icons-material/GavelRounded'
 import MenuRoundedIcon from '@mui/icons-material/MenuRounded'
 import PeopleRoundedIcon from '@mui/icons-material/PeopleRounded'
 import ReceiptLongRoundedIcon from '@mui/icons-material/ReceiptLongRounded'
@@ -41,6 +42,7 @@ function AppLayout() {
     const items = [
       { label: '仪表盘', path: '/', icon: <DashboardRoundedIcon /> },
       { label: '巡查任务', path: '/check', icon: <FactCheckRoundedIcon /> },
+      { label: '申诉处理', path: '/appeals', icon: <GavelRoundedIcon /> },
       { label: '操作日志', path: '/records', icon: <ReceiptLongRoundedIcon /> }
     ]
     if (isAdmin) {

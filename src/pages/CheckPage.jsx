@@ -15,7 +15,7 @@ import {
 import EditRoundedIcon from '@mui/icons-material/EditRounded'
 import OpenInNewRoundedIcon from '@mui/icons-material/OpenInNewRounded'
 import ShuffleRoundedIcon from '@mui/icons-material/ShuffleRounded'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
   fetchRandomGoSite,
   TAG_OPTIONS,
@@ -27,6 +27,8 @@ import {
   updateSiteInspection
 } from '../api/travellings'
 import { markSitesChecked } from '../api/checked'
+import { fetchAppealMap, normalizeDomain } from '../api/appeals'
+import AppealBadge from '../components/AppealBadge'
 
 // 开发提示仅输出到控制台（DevTools 可见），页面不再展示。
 console.info(
@@ -44,6 +46,22 @@ function CheckPage() {
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
+  // 申诉缓存：加载失败静默降级为无徽章，不影响巡查主流程
+  const [appeals, setAppeals] = useState({ ready: false, map: new Map() })
+
+  useEffect(() => {
+    let cancelled = false
+    fetchAppealMap()
+      .then((map) => {
+        if (!cancelled) setAppeals({ ready: true, map })
+      })
+      .catch(() => {
+        if (!cancelled) setAppeals({ ready: true, map: new Map() })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const showToast = useCallback((message, severity = 'success') => {
     setToast({ open: true, message, severity })
@@ -186,7 +204,14 @@ function CheckPage() {
                   </Typography>
                 )}
               </Box>
-              <Chip label={`ID ${currentSite.id}`} size="small" />
+              <Box className="flex shrink-0 items-center gap-2">
+                <AppealBadge
+                  appeal={appeals.map.get(normalizeDomain(currentSite.url)) || null}
+                  site={currentSite}
+                  ready={appeals.ready}
+                />
+                <Chip label={`ID ${currentSite.id}`} size="small" />
+              </Box>
             </Box>
 
             <Box className="mt-6 border-t border-slate-200 pt-5">

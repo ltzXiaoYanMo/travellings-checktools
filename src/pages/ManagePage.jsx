@@ -25,6 +25,8 @@ import {
 import RestartAltRoundedIcon from '@mui/icons-material/RestartAltRounded'
 import { useCallback, useEffect, useState } from 'react'
 import api, { call, errorMessage, listOf } from '../api/client'
+import { fetchAppealMap, normalizeDomain } from '../api/appeals'
+import AppealBadge from '../components/AppealBadge'
 
 const TABS = [
   { key: 'abnormal', label: '异常站点', endpoint: '/AbnormalSites', empty: '没有待处理的异常站点' },
@@ -51,6 +53,25 @@ function ManagePage() {
   const [busyKey, setBusyKey] = useState(null)
   const [confirm, setConfirm] = useState(null)
   const [toast, setToast] = useState({ open: false, message: '', severity: 'success' })
+  // 申诉缓存（公开接口，来自 GitHub「反馈」Issue 的定时同步）。
+  // 加载失败静默降级为无徽章：申诉是辅助信息，不能拖垮异常管理主流程。
+  const [appeals, setAppeals] = useState({ ready: false, map: new Map() })
+
+  useEffect(() => {
+    let cancelled = false
+    fetchAppealMap()
+      .then((map) => {
+        if (!cancelled) setAppeals({ ready: true, map })
+      })
+      .catch(() => {
+        if (!cancelled) setAppeals({ ready: true, map: new Map() })
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const appealFor = (item) => appeals.map.get(normalizeDomain(item.url)) || null
 
   const showToast = useCallback((message, severity = 'success') => {
     setToast({ open: true, message, severity })
@@ -163,6 +184,7 @@ function ManagePage() {
                     <TableCell>链接</TableCell>
                     <TableCell>{tab === 'checkError' ? '误报原因' : '状态'}</TableCell>
                     {tab === 'unchecked' ? <TableCell>失败原因</TableCell> : null}
+                    <TableCell>申诉</TableCell>
                     {tab !== 'unchecked' ? <TableCell align="right">操作</TableCell> : null}
                   </TableRow>
                 </TableHead>
@@ -178,6 +200,9 @@ function ManagePage() {
                         {tab === 'checkError' ? item.errorReason || '—' : <Chip size="small" label={item.status || '未知'} />}
                       </TableCell>
                       {tab === 'unchecked' ? <TableCell>{item.failedReason || '—'}</TableCell> : null}
+                      <TableCell>
+                        <AppealBadge appeal={appealFor(item)} site={item} ready={appeals.ready} />
+                      </TableCell>
                       {tab === 'abnormal' ? (
                         <TableCell align="right">
                           <Button size="small" disabled={busyKey === `abnormal-${item.id}`} onClick={() => setConfirm(clearAbnormal(item))}>
